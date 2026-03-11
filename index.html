@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JS DOM: Interactive Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        
+        .font-code {
+            font-family: 'Fira Code', monospace;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+
+        .syntax-k { color: #c678dd; } /* Keyword */
+        .syntax-f { color: #61afef; } /* Function */
+        .syntax-s { color: #98c379; } /* String */
+        .syntax-v { color: #e06c75; } /* Variable/Property */
+        .syntax-c { color: #5c6370; font-style: italic; } /* Comment */
+
+        .nav-item.active {
+            background-color: #1e293b;
+            color: #34d399; /* Emerald 400 */
+            border-left: 4px solid #10b981; /* Emerald 500 */
+        }
+        
+        .fade-enter {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Interactive Sandbox Styles */
+        .sandbox-area {
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+            background-color: #f1f5f9;
+        }
+        
+        .highlight-target {
+            outline: 3px solid #f59e0b; /* Amber outline for selected elements */
+            box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+            transform: scale(1.02);
+            transition: all 0.2s ease;
+        }
+
+        .dynamic-box {
+            transition: all 0.3s ease;
+        }
+
+        .magic-style {
+            background: linear-gradient(45deg, #8b5cf6, #ec4899);
+            color: white;
+            border-radius: 1rem;
+            transform: rotate(-2deg);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+    <!-- Application Structure Plan:
+         - Dashboard: Mastery radar for DOM specific concepts (Searching, Properties, Modifying, Styling).
+         - Interactive Tasks are designed as "Sandboxes" where user inputs directly interact with a visual DOM area.
+         - Tasks:
+            1. QueryMaster (Searching): Type selectors to highlight specific elements in a mock UI.
+            2. PropInspector (Props/Attrs): Read/Write textContent, innerHTML, and attributes.
+            3. The Builder (Modifying): createElement and appendChild to build a list dynamically.
+            4. StyleStudio (Styles/Classes): Add/Remove/Toggle classes and inline styles.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+</head>
+<body class="flex flex-col md:flex-row h-screen overflow-hidden text-slate-800">
+
+    <!-- Mobile Header -->
+    <div class="md:hidden bg-slate-900 text-white p-4 flex justify-between items-center z-50">
+        <span class="font-bold text-lg font-code">JS<span class="text-emerald-500">.DOMLab</span></span>
+        <button id="menuBtn" class="text-slate-300 hover:text-white">☰</button>
+    </div>
+
+    <!-- Sidebar -->
+    <nav id="sidebar" class="bg-slate-900 text-slate-400 w-full md:w-72 flex-shrink-0 flex flex-col transition-transform transform -translate-x-full md:translate-x-0 absolute md:relative h-full z-40 border-r border-slate-800">
+        <div class="p-6 hidden md:block border-b border-slate-800">
+            <h1 class="text-2xl font-bold text-white tracking-tight font-code">JS<span class="text-emerald-500">.DOMLab</span></h1>
+            <p class="text-xs mt-2 text-slate-500">Document Object Model</p>
+        </div>
+
+        <div class="flex-1 overflow-y-auto py-4">
+            <ul class="space-y-1">
+                <li>
+                    <button onclick="nav('dashboard')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors active" data-target="dashboard">
+                        📊 Dashboard
+                    </button>
+                </li>
+                
+                <li class="px-6 py-2 mt-4 text-xs font-bold uppercase tracking-wider text-slate-600">Prerequisites</li>
+                <li>
+                    <button onclick="nav('refresher')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors text-amber-400" data-target="refresher">
+                        💡 HTML/CSS Refresher
+                    </button>
+                </li>
+
+                <li class="px-6 py-2 mt-4 text-xs font-bold uppercase tracking-wider text-slate-600">DOM Modules</li>
+                <li>
+                    <button onclick="nav('task-search')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-search">
+                        🔍 1. Searching (Select)
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-props')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-props">
+                        🏷️ 2. Properties & Attrs
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-modify')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-modify">
+                        🏗️ 3. Modifying Elements
+                    </button>
+                </li>
+                <li>
+                    <button onclick="nav('task-styles')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors" data-target="task-styles">
+                        🎨 4. Styles & Classes
+                    </button>
+                </li>
+
+                <li class="px-6 py-2 mt-4 text-xs font-bold uppercase tracking-wider text-slate-600">Final Test</li>
+                <li>
+                    <button onclick="nav('task-challenge')" class="nav-item w-full text-left px-6 py-3 hover:bg-slate-800 hover:text-white transition-colors text-purple-400" data-target="task-challenge">
+                        🏆 5. Code Challenge
+                    </button>
+                </li>
+            </ul>
+        </div>
+        
+        <div class="p-4 text-xs text-center border-t border-slate-800 text-slate-600">
+            Interactive DOM Environment
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="flex-1 overflow-y-auto bg-slate-50 relative w-full">
+        <!-- Overlay for mobile -->
+        <div id="overlay" class="fixed inset-0 bg-black/50 z-30 hidden md:hidden"></div>
+
+        <div class="max-w-5xl mx-auto p-6 md:p-10 pb-20">
+            
+            <!-- Dashboard View -->
+            <section id="dashboard" class="view-section fade-enter">
+                <header class="mb-8">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-2">The DOM Laboratory</h2>
+                    <p class="text-slate-600">Welcome to the interactive DOM space. Here, JavaScript bridges the gap between raw data and visual elements. Use the modules to manipulate the live web page directly.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col">
+                        <h3 class="font-bold text-lg text-slate-800 mb-4 border-b pb-2">DOM Mastery Skills</h3>
+                        <div class="chart-container flex-grow">
+                            <canvas id="skillChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-6">
+                        <div class="bg-emerald-600 text-white rounded-xl shadow-md p-6">
+                            <h3 class="font-bold text-xl mb-2 flex items-center gap-2">🌐 The Browser API</h3>
+                            <p class="text-emerald-50 text-sm mb-4">The DOM represents the HTML document as a tree of nodes. In this lab, you will practice the 4 pillars of DOM manipulation:</p>
+                            <ul class="space-y-3 font-code text-sm">
+                                <li class="bg-emerald-700/50 p-2 rounded border border-emerald-500"><span class="text-emerald-300">document.querySelector()</span> - Finding nodes</li>
+                                <li class="bg-emerald-700/50 p-2 rounded border border-emerald-500"><span class="text-emerald-300">element.textContent</span> - Reading/Writing data</li>
+                                <li class="bg-emerald-700/50 p-2 rounded border border-emerald-500"><span class="text-emerald-300">document.createElement()</span> - Building structures</li>
+                                <li class="bg-emerald-700/50 p-2 rounded border border-emerald-500"><span class="text-emerald-300">element.classList</span> - Designing visuals</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- HTML/CSS Refresher -->
+            <section id="refresher" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-amber-500 uppercase tracking-wide">Prerequisites</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">HTML/CSS Quick Refresher</h2>
+                    <p class="text-slate-600 mt-2">Before manipulating the DOM, let's quickly remember how HTML and CSS work together.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- HTML Basics -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2">🧱 HTML Structure</h3>
+                        <p class="text-sm text-slate-600 mb-4">HTML uses <strong>Tags</strong> to create elements. Elements can have <strong>Attributes</strong> like <code>id</code> (unique) and <code>class</code> (reusable).</p>
+                        
+                        <div class="bg-slate-900 rounded p-4 font-code text-sm text-slate-300">
+                            <span class="syntax-c">&lt;!-- A button with an ID and a Class --&gt;</span><br>
+                            &lt;<span class="syntax-v">button</span> <span class="syntax-f">id</span>=<span class="syntax-s">"submit-btn"</span> <span class="syntax-f">class</span>=<span class="syntax-s">"primary-btn active"</span>&gt;<br>
+                            &nbsp;&nbsp;Click Me!<br>
+                            &lt;/<span class="syntax-v">button</span>&gt;
+                        </div>
+                        <ul class="text-sm text-slate-600 mt-4 space-y-2 list-disc pl-5">
+                            <li><strong>Tag:</strong> <code>button</code>, <code>div</code>, <code>p</code>, <code>h1</code></li>
+                            <li><strong>ID:</strong> <code>submit-btn</code> (Only ONE per page)</li>
+                            <li><strong>Class:</strong> <code>primary-btn</code> (Can be used on many elements)</li>
+                        </ul>
+                    </div>
+
+                    <!-- CSS Basics -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="font-bold text-slate-800 mb-4 border-b pb-2 flex items-center gap-2">🎨 CSS Selectors</h3>
+                        <p class="text-sm text-slate-600 mb-4">CSS targets HTML elements using Selectors. <strong>You will use these exact same selectors in <code>document.querySelector()</code>!</strong></p>
+                        
+                        <div class="bg-slate-900 rounded p-4 font-code text-sm text-slate-300">
+                            <span class="syntax-c">/* 1. Tag Selector (targets all buttons) */</span><br>
+                            <span class="syntax-v">button</span> { <span class="syntax-f">color</span>: <span class="syntax-n">white</span>; }<br><br>
+                            
+                            <span class="syntax-c">/* 2. Class Selector (starts with a DOT) */</span><br>
+                            <span class="syntax-s">.primary-btn</span> { <span class="syntax-f">background</span>: <span class="syntax-n">blue</span>; }<br><br>
+
+                            <span class="syntax-c">/* 3. ID Selector (starts with a HASH) */</span><br>
+                            <span class="syntax-o">#submit-btn</span> { <span class="syntax-f">border</span>: <span class="syntax-n">none</span>; }
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 1: Searching -->
+            <section id="task-search" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide">Module 1</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Searching: The QueryMaster</h2>
+                    <p class="text-slate-600 mt-2">Test your ability to target specific elements using <code>querySelector</code> and CSS selectors.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Control Panel -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h4 class="font-bold text-slate-800 mb-4">Targeting Console</h4>
+                        <div class="flex flex-col gap-3">
+                            <div class="flex items-center font-code text-sm bg-slate-100 p-2 rounded border border-slate-300">
+                                <span class="text-slate-500 mr-2">document.querySelector("</span>
+                                <input type="text" id="selector-input" class="bg-transparent border-b-2 border-emerald-500 outline-none w-full text-emerald-700 font-bold px-1 placeholder-emerald-200" placeholder=".box, #hero, p">
+                                <span class="text-slate-500 ml-2">")</span>
+                            </div>
+                            <button onclick="runSelector()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 rounded transition shadow-sm">Execute Search</button>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h5 class="text-xs font-bold text-slate-500 uppercase mb-2">Missions:</h5>
+                            <ul class="text-sm text-slate-600 space-y-2">
+                                <li>🎯 Select the element with ID "target-me"</li>
+                                <li>🎯 Select all elements with class "card" (Use <code>querySelectorAll</code> mentally, but here just grab the first one)</li>
+                                <li>🎯 Select the <code>&lt;span&gt;</code> inside the button</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Area -->
+                    <div class="sandbox-area rounded-xl border border-slate-300 p-6 relative" id="search-sandbox">
+                        <div class="absolute top-2 right-2 text-xs font-code text-slate-400 font-bold uppercase">Live DOM</div>
+                        
+                        <!-- Mini UI to select -->
+                        <div class="bg-white p-4 rounded shadow-sm border border-slate-200 mb-4 card" id="card-1">
+                            <h3 class="text-lg font-bold text-slate-800" id="target-me">I am #target-me</h3>
+                            <p class="text-sm text-slate-500 mt-1">I'm just a normal paragraph inside a .card</p>
+                        </div>
+                        
+                        <div class="bg-white p-4 rounded shadow-sm border border-slate-200 card" id="card-2">
+                            <h3 class="text-lg font-bold text-slate-800">Another Card</h3>
+                            <button class="mt-2 bg-blue-100 text-blue-700 px-3 py-1 rounded border border-blue-200 text-sm">
+                                Click <span class="font-bold underline text-blue-900">Here</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="search-feedback" class="mt-4 hidden p-3 rounded font-code text-sm text-center font-bold"></div>
+            </section>
+
+            <!-- Task 2: Properties & Attributes -->
+            <section id="task-props" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide">Module 2</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Node Properties & Attributes</h2>
+                    <p class="text-slate-600 mt-2">Modify <code>innerHTML</code>, <code>textContent</code>, and element attributes directly.</p>
+                </header>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Control Panel -->
+                    <div class="space-y-6">
+                        <!-- innerHTML vs textContent -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h4 class="font-bold text-slate-800 mb-3">1. innerHTML vs textContent</h4>
+                            <select id="prop-type" class="w-full border rounded p-2 text-sm font-code mb-2">
+                                <option value="textContent">element.textContent = ...</option>
+                                <option value="innerHTML">element.innerHTML = ...</option>
+                            </select>
+                            <input type="text" id="prop-value" class="w-full border border-slate-300 rounded p-2 text-sm font-code mb-3" value="Hello <strong>World</strong>!">
+                            <button onclick="runProps()" class="w-full bg-emerald-600 text-white font-bold py-2 rounded transition text-sm">Apply Content</button>
+                        </div>
+
+                        <!-- Attributes -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h4 class="font-bold text-slate-800 mb-3">2. Attribute Manipulation</h4>
+                            <div class="font-code text-sm text-slate-600 mb-2">inputElement.type = ...</div>
+                            <div class="flex gap-2">
+                                <button onclick="changeAttr('text')" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 py-2 rounded text-sm font-bold border border-slate-300">'text'</button>
+                                <button onclick="changeAttr('password')" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white py-2 rounded text-sm font-bold">'password'</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Area -->
+                    <div class="sandbox-area rounded-xl border border-slate-300 p-6 relative flex flex-col gap-6" id="props-sandbox">
+                        <div class="absolute top-2 right-2 text-xs font-code text-slate-400 font-bold uppercase">Live DOM</div>
+                        
+                        <!-- Content Target -->
+                        <div class="bg-white border-2 border-dashed border-emerald-400 p-4 rounded min-h-[80px] flex items-center justify-center text-center">
+                            <div id="content-target" class="text-slate-700">Original Text Here</div>
+                        </div>
+
+                        <!-- Attribute Target -->
+                        <div class="bg-white border border-slate-200 p-4 rounded shadow-sm">
+                            <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Secret Input Field</label>
+                            <input type="password" id="attr-target" value="superSecret123" class="w-full border border-slate-300 rounded p-2 text-lg font-code" readonly>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 3: Modifying (Builder) -->
+            <section id="task-modify" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide">Module 3</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Modifying: The Builder</h2>
+                    <p class="text-slate-600 mt-2">Use <code>document.createElement</code> and <code>append</code> to build structures dynamically.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Controls -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <div class="font-code text-sm text-slate-700 space-y-3 bg-slate-50 p-4 rounded border border-slate-200 mb-4">
+                            <div><span class="syntax-k">let</span> <span class="syntax-v">li</span> = <span class="syntax-v">document</span>.<span class="syntax-f">createElement</span>(<span class="syntax-s">'li'</span>);</div>
+                            <div class="flex items-center">
+                                <span><span class="syntax-v">li</span>.<span class="syntax-v">textContent</span> = </span>
+                                <input type="text" id="build-text" class="ml-2 border-b-2 border-emerald-500 bg-transparent outline-none text-emerald-700 font-bold px-1 w-32" placeholder="'New Task'">;
+                            </div>
+                            <div><span class="syntax-v">list</span>.<span class="syntax-f">append</span>(<span class="syntax-v">li</span>);</div>
+                        </div>
+                        
+                        <div class="flex gap-2">
+                            <button onclick="runBuilder()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition shadow-sm">Execute Code</button>
+                            <button onclick="clearBuilder()" class="px-4 bg-red-100 hover:bg-red-200 text-red-700 font-bold rounded-lg transition shadow-sm">Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox List -->
+                    <div class="sandbox-area rounded-xl border border-slate-300 p-6 relative min-h-[250px]">
+                        <div class="absolute top-2 right-2 text-xs font-code text-slate-400 font-bold uppercase">Live DOM: #my-list</div>
+                        
+                        <ul id="build-target" class="list-disc pl-6 space-y-2 text-slate-800 font-semibold text-lg mt-4">
+                            <!-- Dynamic items go here -->
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Task 4: Styles & Classes -->
+            <section id="task-styles" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-emerald-600 uppercase tracking-wide">Module 4</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">Styles & Classes</h2>
+                    <p class="text-slate-600 mt-2">Manipulate the visual appearance using <code>classList</code> and inline <code>style</code>.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Controls -->
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 flex flex-col justify-center">
+                        <h4 class="font-bold text-slate-800 mb-4 border-b pb-2">ClassList API</h4>
+                        <div class="space-y-3 font-code text-sm">
+                            <button onclick="runClassList('add')" class="w-full text-left bg-slate-50 hover:bg-slate-100 p-3 border border-slate-200 rounded flex justify-between">
+                                <span>box.<span class="syntax-v">classList</span>.<span class="syntax-f">add</span>(<span class="syntax-s">'magic-style'</span>)</span>
+                                <span>▶</span>
+                            </button>
+                            <button onclick="runClassList('remove')" class="w-full text-left bg-slate-50 hover:bg-slate-100 p-3 border border-slate-200 rounded flex justify-between">
+                                <span>box.<span class="syntax-v">classList</span>.<span class="syntax-f">remove</span>(<span class="syntax-s">'magic-style'</span>)</span>
+                                <span>▶</span>
+                            </button>
+                            <button onclick="runClassList('toggle')" class="w-full text-left bg-slate-50 hover:bg-slate-100 p-3 border border-emerald-300 bg-emerald-50 rounded flex justify-between">
+                                <span class="text-emerald-800">box.<span class="syntax-v">classList</span>.<span class="syntax-f">toggle</span>(<span class="syntax-s">'magic-style'</span>)</span>
+                                <span class="text-emerald-600">▶</span>
+                            </button>
+                        </div>
+
+                        <h4 class="font-bold text-slate-800 mt-6 mb-4 border-b pb-2">Inline Styles</h4>
+                        <div class="flex gap-2">
+                            <input type="color" id="style-color" value="#10b981" class="h-10 w-16 p-1 border rounded cursor-pointer">
+                            <button onclick="runStyle()" class="flex-1 bg-slate-800 text-white font-code text-sm rounded font-bold">box.style.backgroundColor = ...</button>
+                        </div>
+                    </div>
+
+                    <!-- Sandbox Box -->
+                    <div class="sandbox-area rounded-xl border border-slate-300 p-6 flex items-center justify-center min-h-[300px] relative">
+                        <div class="absolute top-2 right-2 text-xs font-code text-slate-400 font-bold uppercase">Live DOM</div>
+                        
+                        <div id="style-box" class="dynamic-box bg-white border border-slate-300 w-48 h-48 flex items-center justify-center text-center p-4 font-bold text-slate-600 shadow-sm">
+                            Target Box
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Final Challenge -->
+            <section id="task-challenge" class="view-section hidden fade-enter">
+                <header class="mb-6">
+                    <span class="text-xs font-bold text-purple-600 uppercase tracking-wide">Module 5</span>
+                    <h2 class="text-2xl font-bold text-slate-900 mt-1">DOM Boss: Build a Notification</h2>
+                    <p class="text-slate-600 mt-2">Combine what you learned! Fill in the blanks with the correct JS DOM methods to create and display a notification pill.</p>
+                </header>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Code Editor (Fill in the blanks) -->
+                    <div class="bg-slate-900 rounded-xl shadow-lg border border-slate-800 p-6 font-code text-sm leading-8 text-slate-300">
+                        <div class="text-slate-500 mb-4 border-b border-slate-700 pb-2 text-xs">// Goal: Create a &lt;div class="pill"&gt;Alert!&lt;/div&gt; and add it to the page</div>
+                        
+                        <div class="flex items-center gap-2">
+                            <span class="syntax-k">const</span> <span class="syntax-v">box</span> = <span class="syntax-v">document</span>.<span class="syntax-f">querySelector</span>(<span class="syntax-s">'#notification-area'</span>);
+                        </div>
+                        
+                        <div class="flex items-center gap-2 mt-2">
+                            <span class="syntax-c">// 1. Create a new 'div' element</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="syntax-k">const</span> <span class="syntax-v">pill</span> = <span class="syntax-v">document</span>.
+                            <input type="text" id="chal-1" class="bg-slate-800 text-white border-b-2 border-purple-500 outline-none w-32 px-1 text-center font-bold focus:bg-slate-700" placeholder="method?">(<span class="syntax-s">'div'</span>);
+                        </div>
+
+                        <div class="flex items-center gap-2 mt-4">
+                            <span class="syntax-c">// 2. Add the text "Alert!" to it</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="syntax-v">pill</span>.
+                            <input type="text" id="chal-2" class="bg-slate-800 text-white border-b-2 border-purple-500 outline-none w-32 px-1 text-center font-bold focus:bg-slate-700" placeholder="property?">
+                            = <span class="syntax-s">'Alert!'</span>;
+                        </div>
+
+                        <div class="flex items-center gap-2 mt-4">
+                            <span class="syntax-c">// 3. Add the CSS class "pill"</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="syntax-v">pill</span>.
+                            <input type="text" id="chal-3" class="bg-slate-800 text-white border-b-2 border-purple-500 outline-none w-24 px-1 text-center font-bold focus:bg-slate-700" placeholder="property?">
+                            .<span class="syntax-f">add</span>(<span class="syntax-s">'pill'</span>);
+                        </div>
+
+                        <div class="flex items-center gap-2 mt-4">
+                            <span class="syntax-c">// 4. Append the new pill into the box</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="syntax-v">box</span>.
+                            <input type="text" id="chal-4" class="bg-slate-800 text-white border-b-2 border-purple-500 outline-none w-32 px-1 text-center font-bold focus:bg-slate-700" placeholder="method?">(<span class="syntax-v">pill</span>);
+                        </div>
+
+                        <button onclick="checkChallenge()" class="mt-8 w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 rounded-lg transition shadow-sm">Run Challenge Code ▶</button>
+                    </div>
+
+                    <!-- Visual Output Area -->
+                    <div class="sandbox-area rounded-xl border border-slate-300 p-6 flex flex-col items-center justify-center min-h-[350px] relative">
+                        <div class="absolute top-2 right-2 text-xs font-code text-slate-400 font-bold uppercase">Live DOM: #notification-area</div>
+                        
+                        <div id="notification-area" class="w-full h-full border-2 border-dashed border-slate-400 rounded-lg flex flex-col items-center justify-center gap-3 p-4">
+                            <span class="text-slate-400 text-sm" id="chal-empty">Awaiting execution...</span>
+                            <!-- New pills will appear here -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="chal-feedback" class="mt-6 hidden p-4 rounded-lg font-bold text-center border"></div>
+
+                <!-- Hidden CSS for the pill challenge -->
+                <style>
+                    .pill {
+                        background-color: #ef4444; /* Red 500 */
+                        color: white;
+                        padding: 0.5rem 1.5rem;
+                        border-radius: 9999px;
+                        font-weight: bold;
+                        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                        animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+                    }
+                    @keyframes popIn {
+                        0% { opacity: 0; transform: scale(0.5) translateY(20px); }
+                        100% { opacity: 1; transform: scale(1) translateY(0); }
+                    }
+                </style>
+            </section>
+
+        </div>
+    </main>
+
+    <script>
+        // --- State & Chart ---
+        const state = {
+            scores: { search: 1, props: 1, modify: 1, styles: 1, challenge: 1 }
+        };
+
+        let skillChart;
+
+        function initChart() {
+            const ctx = document.getElementById('skillChart').getContext('2d');
+            skillChart = new Chart(ctx, {
+                type: 'radar',
+                data: {
+                    labels: ['Searching', 'Properties', 'Modifying', 'Styling', 'DOM Integration (Challenge)'],
+                    datasets: [{
+                        label: 'DOM Mastery Level',
+                        data: [1, 1, 1, 1, 1],
+                        backgroundColor: 'rgba(16, 185, 129, 0.2)', // Emerald
+                        borderColor: 'rgba(16, 185, 129, 1)',
+                        pointBackgroundColor: '#10b981',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            suggestedMin: 0,
+                            suggestedMax: 10,
+                            ticks: { display: false }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        function updateScore(category, pts) {
+            const idx = { 'search': 0, 'props': 1, 'modify': 2, 'styles': 3, 'challenge': 4 }[category];
+            if(skillChart.data.datasets[0].data[idx] < 10) {
+                skillChart.data.datasets[0].data[idx] = Math.min(10, skillChart.data.datasets[0].data[idx] + pts);
+                skillChart.update();
+            }
+        }
+
+        // --- Navigation ---
+        function nav(targetId) {
+            document.querySelectorAll('.nav-item').forEach(el => {
+                el.classList.remove('active');
+                if(el.dataset.target === targetId) el.classList.add('active');
+            });
+            document.querySelectorAll('.view-section').forEach(sec => sec.classList.add('hidden'));
+            document.getElementById(targetId).classList.remove('hidden');
+
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+            document.getElementById('overlay').classList.add('hidden');
+        }
+
+        // --- Interactive Logic ---
+
+        // Task 1: Search
+        function runSelector() {
+            const input = document.getElementById('selector-input').value;
+            const sandbox = document.getElementById('search-sandbox');
+            const feedback = document.getElementById('search-feedback');
+            
+            // Clean previous highlights
+            const highlighted = sandbox.querySelectorAll('.highlight-target');
+            highlighted.forEach(el => el.classList.remove('highlight-target'));
+
+            feedback.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+
+            if (!input) return;
+
+            try {
+                // Scope querySelector to the sandbox area only for safety
+                const el = sandbox.querySelector(input);
+                if (el) {
+                    el.classList.add('highlight-target');
+                    feedback.innerText = `✅ Success! Found element: <${el.tagName.toLowerCase()}>`;
+                    feedback.classList.add('bg-green-100', 'text-green-700');
+                    updateScore('search', 4);
+                } else {
+                    feedback.innerText = `❌ No element matched "${input}" inside the sandbox.`;
+                    feedback.classList.add('bg-red-100', 'text-red-700');
+                }
+            } catch (e) {
+                feedback.innerText = `❌ Invalid CSS Selector!`;
+                feedback.classList.add('bg-red-100', 'text-red-700');
+            }
+        }
+
+        // Task 2: Props & Attrs
+        function runProps() {
+            const type = document.getElementById('prop-type').value;
+            const val = document.getElementById('prop-value').value;
+            const target = document.getElementById('content-target');
+
+            if (type === 'innerHTML') {
+                target.innerHTML = val;
+            } else {
+                target.textContent = val;
+            }
+            updateScore('props', 3);
+        }
+
+        function changeAttr(newType) {
+            const input = document.getElementById('attr-target');
+            input.type = newType;
+            // Visual feedback
+            input.classList.add('bg-yellow-100');
+            setTimeout(() => input.classList.remove('bg-yellow-100'), 300);
+            updateScore('props', 3);
+        }
+
+        // Task 3: Modify (Builder)
+        function runBuilder() {
+            const text = document.getElementById('build-text').value;
+            if(!text) return;
+
+            const list = document.getElementById('build-target');
+            
+            // The exact JS we are teaching:
+            const li = document.createElement('li');
+            li.textContent = text;
+            
+            // Add a slight animation class
+            li.className = 'opacity-0 transform translate-y-2 transition-all duration-300';
+            
+            list.appendChild(li);
+
+            // Trigger reflow to animate
+            setTimeout(() => {
+                li.classList.remove('opacity-0', 'translate-y-2');
+            }, 10);
+
+            document.getElementById('build-text').value = '';
+            updateScore('modify', 3);
+        }
+
+        function clearBuilder() {
+            document.getElementById('build-target').innerHTML = '';
+        }
+
+        // Task 4: Styles
+        function runClassList(action) {
+            const box = document.getElementById('style-box');
+            
+            if(action === 'add') box.classList.add('magic-style');
+            else if(action === 'remove') box.classList.remove('magic-style');
+            else if(action === 'toggle') box.classList.toggle('magic-style');
+            
+            updateScore('styles', 3);
+        }
+
+        function runStyle() {
+            const box = document.getElementById('style-box');
+            const color = document.getElementById('style-color').value;
+            
+            // Remove the magic class so inline style is visible easily
+            box.classList.remove('magic-style');
+            box.style.backgroundColor = color;
+            box.style.color = '#fff';
+            box.style.borderColor = color;
+            
+            updateScore('styles', 3);
+        }
+
+        // Task 5: Final Challenge
+        function checkChallenge() {
+            const a1 = document.getElementById('chal-1').value.trim();
+            const a2 = document.getElementById('chal-2').value.trim();
+            const a3 = document.getElementById('chal-3').value.trim();
+            const a4 = document.getElementById('chal-4').value.trim();
+            const feedback = document.getElementById('chal-feedback');
+
+            // Validate answers
+            const isA1Valid = a1 === 'createElement';
+            const isA2Valid = a2 === 'textContent' || a2 === 'innerHTML' || a2 === 'innerText';
+            const isA3Valid = a3 === 'classList';
+            const isA4Valid = a4 === 'appendChild' || a4 === 'append';
+
+            if (isA1Valid && isA2Valid && isA3Valid && isA4Valid) {
+                // Success! Simulate the DOM action
+                const box = document.getElementById('notification-area');
+                document.getElementById('chal-empty').style.display = 'none';
+                
+                const pill = document.createElement('div');
+                pill.textContent = 'Alert!';
+                pill.classList.add('pill');
+                box.appendChild(pill);
+
+                feedback.innerHTML = "🎉 Incredible! You perfectly executed all DOM steps.";
+                feedback.className = "mt-6 p-4 rounded-lg font-bold text-center border bg-green-100 text-green-800 border-green-300";
+                feedback.classList.remove('hidden');
+                
+                updateScore('challenge', 9);
+            } else {
+                // Determine which one failed for hint
+                let err = "";
+                if (!isA1Valid) err += "Check step 1 (How do you create an element?). ";
+                if (!isA2Valid) err += "Check step 2 (How do you set text?). ";
+                if (!isA3Valid) err += "Check step 3 (How do you access classes?). ";
+                if (!isA4Valid) err += "Check step 4 (How do you add a child?). ";
+
+                feedback.innerHTML = `❌ Almost there! Hint: ${err}`;
+                feedback.className = "mt-6 p-4 rounded-lg font-bold text-center border bg-red-100 text-red-800 border-red-300";
+                feedback.classList.remove('hidden');
+            }
+        }
+
+        // --- Init ---
+        window.addEventListener('load', () => {
+            initChart();
+
+            document.getElementById('menuBtn').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.remove('-translate-x-full');
+                document.getElementById('overlay').classList.remove('hidden');
+            });
+            document.getElementById('overlay').addEventListener('click', () => {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('overlay').classList.add('hidden');
+            });
+        });
+
+    </script>
+</body>
+</html>
